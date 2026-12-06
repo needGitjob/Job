@@ -78,6 +78,20 @@ test('unpacked MV3 browser integration', { timeout: 90000 }, async t => {
     await video.evaluate(() => document.querySelector('video').play());
     await video.waitForFunction(() => !document.querySelector('video').paused);
   });
+  await t.test('worker termination and video reload recover current idle state', async () => {
+    const before = await command({ type: 'SET_ENABLED', enabled: true });
+    const cdp = await context.newCDPSession(popup);
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.stopAllWorkers');
+    const after = await command({ type: 'GET_STATE' });
+    assert.equal(after.enabled, true); assert.equal(after.target, before.target);
+    assert.equal(after.generating, false);
+    await video.reload();
+    await video.waitForFunction(() => document.querySelector('#ai-break-status'));
+    assert.equal(await isPaused(), true);
+    await cdp.detach();
+    await command({ type: 'SET_ENABLED', enabled: false });
+  });
   await t.test('popup controls and layout', async () => {
     await popup.setViewportSize({ width: 370, height: 760 });
     // Earlier steps use direct worker messages; wait for the popup's next poll.
