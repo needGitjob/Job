@@ -1,0 +1,19 @@
+{
+  "name": "ai-break",
+  "version": "1.0.0-preview.1",
+  "private": true,
+  "description": "Local-only ChatGPT and Douyin productivity extension",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs tests/background.test.cjs tests/content.test.cjs",
+    "test:browser": "node --test tests/browser.test.cjs",
+    "check": "node scripts/check.cjs",
+    "package": "python3 scripts/package.py"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "playwright": "1.62.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

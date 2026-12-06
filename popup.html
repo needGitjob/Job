@@ -1,1 +1,32 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{font:14px system-ui,sans-serif;width:248px;padding:14px;color:#202124}h2{margin:0 0 10px;font-size:18px}button{padding:9px 12px;width:100%;border:0;border-radius:8px;background:#202124;color:white;font-size:14px;cursor:pointer}p{line-height:1.6;color:#53565a}#status{font-weight:600;color:#202124}</style></head><body><h2>AI Break</h2><p id="status">读取状态…</p><button id="toggle" disabled>启用</button><p>先打开 ChatGPT 和抖音网页。启用后，AI 空闲时会锁定抖音暂停；关闭本开关恢复自由播放。</p><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Break · AI 摸鱼搭子</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><div class="brand"><img src="icons/icon48.png" alt="" width="36" height="36"><div><strong>AI Break</strong><span>AI 摸鱼搭子</span></div></div><span class="version">1.0 PREVIEW</span></header>
+  <main>
+    <div class="intro"><span class="eyebrow">MAKE WAITING YOURS</span><h1>AI 干活，<br><em>我歇一会。</em></h1><p>等待时放松，完成后回到正事。</p></div>
+    <section class="control" aria-label="控制面板">
+      <div class="control-top"><span>专注节奏</span><button id="toggle" class="switch" role="switch" aria-checked="false" aria-label="启用 AI Break" disabled><span></span></button></div>
+      <div class="state-row"><span id="dot" class="dot"></span><h2 id="status" aria-live="polite">正在连接…</h2></div>
+      <p id="detail">正在读取浏览器状态。</p>
+      <div class="connections"><span id="chats">ChatGPT —</span><span id="videos">抖音 —</span></div>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="row"><label for="target">播放窗口</label><select id="target" aria-label="选择要控制的抖音标签页" disabled><option>未发现抖音</option></select></div>
+    <button id="split" class="secondary" disabled><span aria-hidden="true">▥</span> 将两个窗口并排</button>
+    <details><summary>播放偏好<span aria-hidden="true">＋</span></summary><div class="preferences">
+      <label class="setting"><span>AI 开始时自动播放<small>关闭后需手动播放，结束仍会暂停</small></span><input id="autoResume" type="checkbox"></label>
+      <label class="setting"><span>结束提示音<small>先在抖音页面点击一次以启用声音</small></span><input id="sound" type="checkbox"></label>
+      <label class="setting" for="delay"><span>结束确认等待<small>短暂等待可减少工具切换时误暂停</small></span><select id="delay"><option value="0">立即</option><option value="300">0.3 秒</option><option value="800">0.8 秒</option></select></label>
+    </div></details>
+    <nav aria-label="打开网站"><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">打开 ChatGPT ↗</a><a href="https://www.douyin.com/" target="_blank" rel="noreferrer">打开抖音 ↗</a></nav>
+    <footer><span class="privacy-dot"></span> 本地运行 · 不读取对话内容</footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

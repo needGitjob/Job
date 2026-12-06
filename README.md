@@ -1,24 +1,75 @@
 # AI Break / AI 摸鱼搭子
 
-A local-only Chrome / Edge extension that lets Douyin play while ChatGPT is generating and pauses it when generation stops.
+**AI 干活，我刷抖音。** ChatGPT 开始生成时允许播放；生成结束后暂停，让你记得回到任务。
 
-## 安装与体验
-1. 解压 ZIP，在 Chrome 打开 `chrome://extensions/`（Edge: `edge://extensions/`）。
-2. 开启开发者模式，选择「加载已解压的扩展程序」，选中含 `manifest.json` 的文件夹。
-3. 打开 https://chatgpt.com/ 和 https://www.douyin.com/，已打开的页面请刷新。建议将它们分成两个并排窗口。
-4. 在抖音先手动播放一次以满足浏览器自动播放策略。点击扩展图标，启用 AI Break。
-5. 在 ChatGPT 发送任务。生成时尝试播放，生成结束或停止后自动暂停，且在 AI 空闲时拦截再次播放。关闭扩展开关即可解除限制。
+当前版本：**1.0.0-preview.1（预发布）**。从仓库 v0.1.0 原代码继续开发。已完成本地策略、后台及模拟 DOM 测试；**尚未通过真实 ChatGPT + 抖音端到端验收，不是 Chrome Web Store 正式发布版**。
 
-## 实现
-- Manifest V3 content scripts + service worker messaging, no server or AI API key.
-- ChatGPT stop-button DOM detection with a short idle debounce. This is not a supported ChatGPT lifecycle API.
-- The most recently accessed Douyin tab is selected if no previous selected tab remains. Other Douyin tabs are not controlled. Any tracked ChatGPT tab generating will unlock the selected tab.
-- Uses HTMLMediaElement.play()/pause(), never downloads videos, and does not upload conversation content or video. Only local enabled flag and session tab state are stored.
-- Douyin's own playback and autoplay-next settings are respected; does not implement automatic scrolling.
+## 安装
 
-## Known limitations / test checklist
-- This is an unverified browser integration prototype. Source syntax was checked; real ChatGPT and Douyin login/playback have not been tested in this environment.
-- DOM selectors can change, long tool tasks may not expose the stop control, and background-tab timers may be throttled. Generation cancellation/errors may also be treated as idle.
-- Chrome's autoplay policy, player structure, account/region availability, or browser power-saving settings may prevent playback. Manual playback once may help, but is not guaranteed.
-- Playback lock is a voluntary productivity aid, not a security boundary. Users can disable the extension anytime. No automatic posting or video capture.
-- Before publishing, test normal generation, reasoning/tool use, cancellation, two simultaneous chats, tab reload/close, video autoplay and disabling. Publish with a license and accurate privacy disclosures after checking platform rules.
+1. 下载本分支源代码 ZIP 并解压，或克隆仓库并切换到对应分支。
+2. Chrome 116+ 打开 `chrome://extensions`（Edge 可试用，尚未验收），开启开发者模式，选择「加载已解压的扩展程序」，选中含 `manifest.json` 的文件夹。
+3. 打开 [ChatGPT](https://chatgpt.com/) 和[抖音网页版](https://www.douyin.com/)。**安装、更新或重新加载插件后，请刷新这两个网站的已有页面。**
+4. 点击扩展图标，选择要控制的抖音标签页，开启总开关。初次安装默认关闭。
+5. 向 ChatGPT 发送任务。浏览器可能要求先在抖音视频上手动点击播放。插件不会静音、伪造点击或绕过自动播放限制。
+6. 可点击「将两个窗口并排」，它会移动现有抖音标签页并调整两个窗口位置；不会发送 AI 任务。
+
+关闭总开关立即解除播放限制，**不会擅自启动已经暂停的视频**。
+
+## 当前能力
+
+- 识别可见的 ChatGPT 停止生成控件，兼容两组 test ID 和中英文无障碍标签。
+- 任何一个已连接的 ChatGPT 标签页工作时，允许选定的一个抖音标签页播放；其余抖音标签页保持自由。
+- 在弹窗中显式切换受控视频标签页；当前标签关闭后回退到最近访问的可用抖音标签页。
+- 空闲时捕获 `play` 事件暂停视频；新插入的播放器也受控制。
+- 自动选择可见面积最大的正常尺寸视频，切换视频时暂停旧播放器。不会自动滚屏。
+- 每次生成/切换视频自动播放一次，尊重 AI 工作期间用户主动暂停的选择。
+- 页面刷新、关闭、导航或 Service Worker 重启后重新探测当前页面。失联或无法确认状态时保持暂停。
+- 实时状态面板、连接诊断、自动播放开关、结束确认等待（0 / 300 / 800 ms）、可选短提示音。
+- 提示音默认关闭；启用后需在抖音页面发生一次点击以激活音频。自动播放策略仍可能使它无声。
+
+## 运行方式与权限
+
+Manifest V3，原生 JavaScript / HTML / CSS，无运行时第三方依赖，无服务器，无付费 AI API。
+
+| 项目 | 用途 |
+| --- | --- |
+| `storage` | 保存开关、播放偏好及本次浏览器会话的目标标签 ID |
+| `https://chatgpt.com/*` | 检查生成控件是否可见；不读取输入文字或回答正文 |
+| `https://www.douyin.com/*` | 控制当前视频的 `play()` / `pause()` |
+
+没有 `<all_urls>`、`tabs`、`scripting`、Cookie、历史记录、麦克风或远程代码权限。窗口与标签管理使用已有精确站点权限。参见 [隐私说明](PRIVACY.md)。
+
+后台不把旧的 `busy` 布尔值当作事实，每次同步重新查询页面；单页响应超时 1.5 秒视为未知。播放许可 30 秒到期，视频页每 10 秒刷新许可。后台自身没有常驻计时器；开启期间页面心跳会唤醒它，关闭后停止周期消息。
+
+## 检测边界与已知问题
+
+- **这是 DOM 启发式检测，不是官方 ChatGPT 生命周期事件。** Thinking、流式回答和工具调用只在相应阶段保留可见停止控件时才能识别。缺少该控件的任务、Canvas/语音/远程异步任务不保证兼容。
+- 取消、错误结束与正常结束目前均视为空闲；不会判断回答是否成功。卡住但仍显示停止控件的任务仍可能被认为在工作，用户应停止任务或关闭插件。
+- 默认停止控件消失 300 ms 后结束，另有 DOM 观察、250 ms 回查和消息延迟；“立即”偏好去掉确认等待，**不保证零毫秒响应**。另一个未响应聊天页还可能增加最多约 1.5 秒等待。
+- 后台标签节流、电脑休眠和冻结页面可能推迟心跳、到期检查及暂停。30 秒许可是脚本运行时的逻辑期限，不是实时系统保证。
+- 浏览器可能拒绝自动播放；此时面板/页面提示点击播放，不会持续重试。视频播放器结构、iframe、Shadow DOM 或平台改版可能造成不兼容。
+- 此版本仅控制顶层页面的普通 `video` 元素。直播、音频、嵌入播放器及很小的预览视频不在验收范围。
+- 只控制一个选定抖音标签页；退出模式不自动恢复窗口布局。分屏尺寸受系统和浏览器最小窗口宽度限制。
+- 扩展更新会使已有内容脚本失效，必须刷新网站；失效脚本在检测到失效后会释放自己的锁。
+- 自愿使用的效率工具，不是防绕过安全边界。Chrome Web Store 审核、完整商用验收及法律文件尚未完成。
+
+## 开发与测试
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm test
+npx playwright install chromium
+npm run test:browser
+npm run package
+```
+
+`npm test` 包括策略单测、模拟 Chrome API 的后台测试和 jsdom 内容脚本测试。`test:browser` 在真实 Chromium 中加载原始 MV3 扩展，使用合成的站点页面和本地媒体，不连接真实服务。支持 `CHROMIUM_PATH` 指定浏览器和 `HEADED=1` 显示窗口。ZIP 输出在 `dist/`，不含测试、npm 依赖或开发文件。
+
+完整记录：[代码审查](docs/CODE_REVIEW.md) · [测试说明及实测结果](docs/TESTING.md) · [发布准备](docs/RELEASE.md)。CI 会运行三层测试并生成预发布 ZIP 和弹窗截图。
+
+## 后续计划
+
+正式 v1.0 前：完成登录状态下真实站点验收，覆盖长 Thinking、工具调用、停止/重试、异常中断、长时间后台、系统休眠、音频、分屏、多显示器；依据实际页面修正适配器。
+
+后续独立迭代：DeepSeek / Claude / Gemini，Codex / Claude Code 官方事件集成研究，TikTok / YouTube Shorts / Bilibili，以及可选择开启的本地使用时间统计。这些能力**尚未实现**，本分支不预先申请它们的权限。
