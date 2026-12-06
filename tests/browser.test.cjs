@@ -18,18 +18,32 @@ test('unpacked MV3 browser integration', { timeout: 90000 }, async t => {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-break-test-'));
   const extension = path.resolve(__dirname, '..');
   let context;
-  t.after(async () => { await context?.close(); await fs.rm(profile, { recursive: true, force: true }); });
+  t.after(async () => {
+    if (context) {
+      const pages = context.pages();
+      const panel = pages.find(page => page.url().endsWith('/popup.html'));
+      if (panel) {
+        await fs.mkdir(path.join(extension, 'test-results'), { recursive: true });
+        await panel.setViewportSize({ width: 370, height: 760 });
+        await panel.screenshot({ path: path.join(extension, 'test-results/popup.png'), fullPage: true });
+      }
+      await context.close();
+    }
+    await fs.rm(profile, { recursive: true, force: true });
+  });
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium', headless: !process.env.HEADED,
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
   });
+  context.setDefaultTimeout(10000);
   const errors = [];
   context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
   await context.route('https://chatgpt.com/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Chat fixture</title><div id="prompt-textarea" contenteditable="true">Fixture</div>' }));
   await context.route('https://www.douyin.com/**', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>Media fixture</title><video muted loop style="width:320px;height:480px" src="${audioData()}"></video>` }));
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   const id = new URL(worker.url()).host;
+  worker.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   const chat = await context.newPage(); await chat.goto('https://chatgpt.com/');
   const video = await context.newPage(); await video.goto('https://www.douyin.com/');
   const popup = await context.newPage(); await popup.goto(`chrome-extension://${id}/popup.html`);
@@ -51,7 +65,7 @@ test('unpacked MV3 browser integration', { timeout: 90000 }, async t => {
     await busy(chat); await busy(other); await idle(chat);
     await video.waitForFunction(() => !document.querySelector('video').paused);
     await other.locator('button').click(); await video.waitForFunction(() => document.querySelector('video').paused);
-    await idle(other); await busy(other); await video.waitForFunction(() => !document.querySelector('video').paused);
+    await idle(other); await command({ type: 'GET_STATE' }); await busy(other); await video.waitForFunction(() => !document.querySelector('video').paused);
     await other.reload(); await video.waitForFunction(() => document.querySelector('video').paused);
     await busy(other); await video.waitForFunction(() => !document.querySelector('video').paused);
     await other.close(); await video.waitForFunction(() => document.querySelector('video').paused);
