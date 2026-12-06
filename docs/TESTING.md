@@ -6,19 +6,21 @@
 | --- | --- | --- |
 | `npm test` | 24 项通过 | 9 项状态策略、7 项后台模拟、8 项 jsdom 内容脚本测试 |
 | `npm run check` | 通过 | JS 语法、MV3 配置、权限白名单、引用文件存在、无内联事件 |
-| `npm run test:browser` | 环境阻塞，未通过 | 本地 Chromium 文件缺失，启动前失败；不是测试断言通过 |
+| 本地 `npm run test:browser` | 环境阻塞 | 本地 Chromium 文件缺失，启动前失败 |
+| GitHub Actions `npm run test:browser` | 5 个场景全部通过 | 真实 Chromium 151 + 未打包 MV3 扩展 + 合成站点页面，含 Worker stopAllWorkers 后恢复和视频页刷新 |
+| GitHub Actions 打包 | 通过 | 自动生成安装 ZIP 和弹窗截图 |
 | `npx playwright install chromium` | 下载失败 | 环境网络返回 HTTP 403，不能安装本地 Chromium |
 | 云端抖音页面检查 | 仅完成只读 DOM 检查 | 页面可访问，发现两个 video，均 readyState=0；一个仅 10×10，另一个高度 0，无可播放视频。未加载本扩展 |
 | 真实 ChatGPT + 抖音联调 | 未执行 | 未验证登录账户、真实生成、视频播放、声音或窗口行为 |
 
-**不要将 mock / jsdom 测试通过，或云端页面可访问，写成“真实插件联调成功”。** GitHub Actions 的结果需以实际工作流运行记录为准。
+**真实 Chromium 合成页面测试通过，不等于真实 ChatGPT / 抖音站点联调通过。** 成功记录：[运行 47677834133](https://github.com/needGitjob/Job/actions/runs/47677834133)，代码提交 `e0586552e81c5fd5ce7fce26aa49e67592fc989a`。该次浏览器测试含 5 个子场景（Node 报告的 6 包含最外层测试容器）。最初一轮浏览器测试有两个时序超时：取消后立即重建停止按钮、通过后台直接修改开关后未等弹窗刷新就点击。测试已改成等待可观察状态，后续运行全部通过。
 
 ## 自动化层级
 
 1. `tests/core.test.cjs`：多聊天合并、目标选择、关闭模式、未知态、短暂消失防抖、长任务、停止/导航重置、设置规范化。
 2. `tests/background.test.cjs`：执行真实 background.js，模拟 Chrome API，覆盖 Worker 重建、旧缓存、加载/丢弃/未响应页面、消息来源校验、串行竞态、目标关闭。
 3. `tests/content.test.cjs`：执行真实 chatgpt.js / douyin.js，使用 jsdom 模拟 DOM、布局和 HTMLMediaElement。覆盖控件检测、取消、路由切换、空闲播放拦截、手动暂停、视频切换、自动播放拒绝、过期和异步 play 竞态。**媒体方法和布局是模拟的。**
-4. `tests/browser.test.cjs`：加载未打包扩展到真实 Chromium，通过 Playwright route 提供合成 ChatGPT / 抖音页面；验证真实扩展消息、DOM、媒体播放和 popup 布局。不会对真实站点发送任务。缺少浏览器时硬失败，不静默跳过。
+4. `tests/browser.test.cjs`：加载未打包扩展到真实 Chromium，通过 Playwright route 提供合成 ChatGPT / 抖音页面；验证真实扩展消息、DOM、媒体播放、Worker 停止后的消息恢复、视频刷新和 popup 布局。不会对真实站点发送任务。缺少浏览器时硬失败，不静默跳过。
 
 开发命令见根 README。Windows 使用 PowerShell 设置环境变量，例如 `$env:HEADED="1"`；有系统 Chromium 时可设置 `CHROMIUM_PATH`。自动化浏览器使用临时用户目录，结束后清理，不触及个人浏览器档案。
 

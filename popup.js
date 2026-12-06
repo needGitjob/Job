@@ -26,7 +26,7 @@ function render(next) {
   if (select.dataset.signature !== signature) {
     select.replaceChildren(); select.dataset.signature = signature;
     if (!state.videos.length) select.add(new Option('未发现抖音', ''));
-    state.videos.forEach((video, index) => select.add(new Option(`抖音 ${index + 1} · 标签 ${video.id}`, String(video.id))));
+    state.videos.forEach((video, index) => select.add(new Option(`抖音标签页 ${index + 1}`, String(video.id))));
   }
   select.value = state.target === null ? '' : String(state.target);
   $('#autoResume').checked = state.settings.autoResume;
