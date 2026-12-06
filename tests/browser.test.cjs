@@ -80,6 +80,8 @@ test('unpacked MV3 browser integration', { timeout: 90000 }, async t => {
   });
   await t.test('popup controls and layout', async () => {
     await popup.setViewportSize({ width: 370, height: 760 });
+    // Earlier steps use direct worker messages; wait for the popup's next poll.
+    await popup.waitForFunction(() => document.querySelector('#toggle').getAttribute('aria-checked') === 'false');
     await popup.locator('#toggle').click();
     await popup.waitForFunction(() => document.querySelector('#toggle').getAttribute('aria-checked') === 'true');
     await fs.mkdir(path.join(extension, 'test-results'), { recursive: true });
